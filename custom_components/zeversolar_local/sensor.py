@@ -1,13 +1,12 @@
 """Sensor platform for Zeversolar inverter."""
 import async_timeout
-from homeassistant.components.sensor import (  # STATE_CLASS_TOTAL_INCREASING,
-    STATE_CLASS_MEASUREMENT,
+from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import ENERGY_KILO_WATT_HOUR, POWER_WATT
+from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.update_coordinator import (
@@ -30,7 +29,7 @@ _SENSOR_DESCRIPTIONS = {
         key="W",
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
-        native_unit_of_measurement=POWER_WATT,
+        native_unit_of_measurement=UnitOfPower.WATT,
         name="Current power",
         icon="mdi:solar-power",
         entity_category=None,
@@ -40,7 +39,7 @@ _SENSOR_DESCRIPTIONS = {
         key="kWh",
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        native_unit_of_measurement=ENERGY_KILO_WATT_HOUR,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         name="Total energy today",
         icon="mdi:solar-power",
         entity_category=None,
@@ -64,7 +63,7 @@ _SENSOR_DESCRIPTIONS = {
 
 _DEFAULT_SENSOR = SensorEntityDescription(
     key="_",
-    state_class=STATE_CLASS_MEASUREMENT,
+    state_class=SensorStateClass.MEASUREMENT,
     entity_category=EntityCategory.DIAGNOSTIC,
 )
 

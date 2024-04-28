@@ -1,15 +1,4 @@
-aiohttp
-aiohttp-cors
-coverage>=6.4.2
-debugpy
-homeassistant
-isort
-Jinja2
-pylint
 pyserial
-pytest>=7.2.0
-pytest-aiohttp
-pytest-cov>=3.0.0
-pytest-homeassistant-custom-component
-voluptuous
+PyCryptodome
+homeassistant>=2024.1.1
 zever-local==1.0.3
