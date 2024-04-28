@@ -1,4 +1,4 @@
 pyserial
 PyCryptodome
-homeassistant>=2024.1.1
+homeassistant>=2024.4.3
 zever-local==1.0.3
