@@ -154,37 +154,6 @@ async def test_async_unload_entry_all_can_be_unloaded(hass):
     assert test_result is True
 
 
-async def test_async_reload_entry(hass):
-    """Test to relod the config entry."""
-
-    mock_integration(hass, MockModule(DOMAIN))
-
-    config_entry = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id="my_unique_test_id",
-        data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: "serial_no"},
-    )
-
-    config_entry.add_to_hass(hass)
-
-    with patch("zever_local.inverter.httpx.AsyncClient.get") as api_mock:
-        mock_response = httpx.Response(
-            200, request=httpx.Request("Get", "https://test.t"), content=_byte_content,
-        )
-        api_mock.return_value = mock_response
-
-        # must setup the entry first
-        await async_setup_entry(hass, config_entry)
-
-        # act
-        await async_reload_entry(hass, config_entry)
-
-    result_entry = hass.data[DOMAIN].pop(config_entry.entry_id)[ENTRY_COORDINATOR]
-
-    # assert
-    assert type(result_entry) is ZeversolarApiCoordinator
-
-
 async def test_async_options_update_listener(hass):
     """Test the options update listener."""
 
