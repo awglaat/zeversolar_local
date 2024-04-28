@@ -13,7 +13,6 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.zeversolar_local.__init__ import (
     async_options_update_listener,
-    async_reload_entry,
     async_setup_entry,
     async_unload_entry,
 )
