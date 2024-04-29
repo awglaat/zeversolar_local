@@ -1,8 +1,11 @@
 """Test component setup."""
 from unittest.mock import patch
+from unittest.mock import MagicMock
 
 from homeassistant.const import CONF_HOST
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr
 import httpx
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -35,9 +38,12 @@ _content = f"1\n1\n{_registry_id}\n{_registry_key}\n{_hardware_version}\n{_softw
 
 _byte_content = _content.encode()
 
-
-async def test_async_setup_entry_config_not_ready(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry_config_not_ready(hass: HomeAssistant):
     """Test the integration setup with no connection to the inverter throwning a ConfigEntryNotReady exception."""
+
+    items = [item async for item in hass]
+    myHa = items[0]
 
     def side_effect_except():
         mock_response = httpx.Response(
@@ -48,7 +54,7 @@ async def test_async_setup_entry_config_not_ready(hass):
         yield Exception("boo")
 
     with pytest.raises(ConfigEntryNotReady):
-        mock_integration(hass, MockModule(DOMAIN))
+        mock_integration(myHa, MockModule(DOMAIN))
 
         config_entry = MockConfigEntry(
             domain=DOMAIN,
@@ -56,18 +62,22 @@ async def test_async_setup_entry_config_not_ready(hass):
             data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: "serial_no"},
         )
 
-        config_entry.add_to_hass(hass)
+        config_entry.add_to_hass(myHa)
 
         with patch("zever_local.inverter.httpx.AsyncClient.get") as api_mock:
             api_mock.side_effect = side_effect_except()
 
-            await async_setup_entry(hass, config_entry)
+            await async_setup_entry(myHa, config_entry)
 
 
-async def test_async_setup_entry_domain_not_loaded(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry_domain_not_loaded(hass: HomeAssistant):
     """Test the integration setup with no domain data."""
 
-    mock_integration(hass, MockModule(DOMAIN))
+    items = [item async for item in hass]
+    myHa = items[0]
+
+    mock_integration(myHa, MockModule(DOMAIN))
 
     config_entry = MockConfigEntry(
         domain=DOMAIN,
@@ -75,22 +85,27 @@ async def test_async_setup_entry_domain_not_loaded(hass):
         data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: "serial_no"},
     )
 
-    config_entry.add_to_hass(hass)
+    config_entry.add_to_hass(myHa)
 
     with patch("zever_local.inverter.httpx.AsyncClient.get") as api_mock:
         mock_response = httpx.Response(
             200, request=httpx.Request("Get", "https://test.t"), content=_byte_content,
         )
         api_mock.return_value = mock_response
-        test_result = await async_setup_entry(hass, config_entry)
+
+        test_result = await async_setup_entry(myHa, config_entry)
         assert test_result is True
 
 
-async def test_async_setup_entry_domain_already_loaded(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry_domain_already_loaded(hass: HomeAssistant):
     """Test the integration setup with domain data."""
 
-    hass.data.setdefault(DOMAIN, {})
-    mock_integration(hass, MockModule(DOMAIN))
+    items = [item async for item in hass]
+    myHa = items[0]
+
+    myHa.data.setdefault(DOMAIN, {})
+    mock_integration(myHa, MockModule(DOMAIN))
 
     config_entry = MockConfigEntry(
         domain=DOMAIN,
@@ -98,22 +113,25 @@ async def test_async_setup_entry_domain_already_loaded(hass):
         data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: "serial_no"},
     )
 
-    config_entry.add_to_hass(hass)
-
     with patch("zever_local.inverter.httpx.AsyncClient.get") as api_mock:
         mock_response = httpx.Response(
             200, request=httpx.Request("Get", "https://test.t"), content=_byte_content,
         )
+
         api_mock.return_value = mock_response
-        test_result = await async_setup_entry(hass, config_entry)
+        test_result = await async_setup_entry(myHa, config_entry)
         assert test_result is True
 
 
-async def test_async_setup_entry_domain_already_loaded_mock_coordinator(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry_domain_already_loaded_mock_coordinator(hass: HomeAssistant):
     """Test the integration setup with domain data."""
 
-    hass.data.setdefault(DOMAIN, {})
-    mock_integration(hass, MockModule(DOMAIN))
+    items = [item async for item in hass]
+    myHa = items[0]
+
+    myHa.data.setdefault(DOMAIN, {})
+    mock_integration(myHa, MockModule(DOMAIN))
 
     config_entry = MockConfigEntry(
         domain=DOMAIN,
@@ -121,54 +139,62 @@ async def test_async_setup_entry_domain_already_loaded_mock_coordinator(hass):
         data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: "serial_no"},
     )
 
-    config_entry.add_to_hass(hass)
+    config_entry.add_to_hass(myHa)
 
     with patch("zever_local.inverter.httpx.AsyncClient.get") as api_mock:
         mock_response = httpx.Response(
             200, request=httpx.Request("Get", "https://test.t"), content=_byte_content,
         )
         api_mock.return_value = mock_response
-        test_result = await async_setup_entry(hass, config_entry)
+        test_result = await async_setup_entry(myHa, config_entry)
 
     assert test_result is True
 
 
-async def test_async_unload_entry_all_can_be_unloaded(hass):
+@pytest.mark.asyncio
+async def test_async_unload_entry_all_can_be_unloaded(hass: HomeAssistant):
     """Test to unload the integration."""
+
+    items = [item async for item in hass]
+    myHa = items[0]
 
     config_entry = MockConfigEntry(
         domain=DOMAIN, unique_id="my_unique_test_id", data={CONF_HOST: "TEST_HOST"}
     )
 
     client = ZeverSolarApiClient("HOST")
-    coordinator = ZeversolarApiCoordinator(hass, client=client)
+    coordinator = ZeversolarApiCoordinator(myHa, client=client)
 
-    mock_integration(hass, MockModule(DOMAIN))
-    config_entry.add_to_hass(hass)
-    hass.data.setdefault(
+    mock_integration(myHa, MockModule(DOMAIN))
+    config_entry.add_to_hass(myHa)
+    myHa.data.setdefault(
         DOMAIN, {config_entry.entry_id: {ENTRY_COORDINATOR: coordinator}}
     )
 
-    test_result = await async_unload_entry(hass, config_entry)
+    test_result = await async_unload_entry(myHa, config_entry)
     assert test_result is True
 
 
-async def test_async_options_update_listener(hass):
+@pytest.mark.asyncio
+async def test_async_options_update_listener(hass: HomeAssistant):
     """Test the options update listener."""
 
-    mock_integration(hass, MockModule(DOMAIN))
+    items = [item async for item in hass]
+    myHa = items[0]
+
+    mock_integration(myHa, MockModule(DOMAIN))
 
     config_entry = MockConfigEntry(
         domain=DOMAIN, unique_id="my_unique_test_id", data={CONF_HOST: "TEST_HOST"},
     )
 
-    config_entry.add_to_hass(hass)
+    config_entry.add_to_hass(myHa)
 
     with patch(
         "homeassistant.config_entries.ConfigEntries.async_reload"
     ) as method_mock:
         # act
-        await async_options_update_listener(hass, config_entry)
+        await async_options_update_listener(myHa, config_entry)
 
         # assert
         method_mock.assert_called_once()

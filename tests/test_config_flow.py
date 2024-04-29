@@ -4,6 +4,7 @@ from unittest.mock import patch
 from homeassistant.config_entries import OptionsFlow
 from homeassistant.const import CONF_HOST
 import httpx
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.zeversolar_local.config_flow import (
@@ -28,7 +29,7 @@ _mac_address = "EA-B2-41-27-7A-36"
 
 _byte_content = _content.encode()
 
-
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_constructor():
     """Simple test for construction and initialization."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -36,6 +37,7 @@ async def test_ZeverSolarFlowHandler_constructor():
     assert type(result_flow_handler) is ZeverSolarFlowHandler
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_async_step_user_user_input_is_none():
     """Tests the user step without valid user data."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -47,6 +49,7 @@ async def test_ZeverSolarFlowHandler_async_step_user_user_input_is_none():
     assert my_flow_result["errors"] == {}
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_async_step_user_user_input_id_loaded_new_inverter():
     """Tests the user step with user data and inverter is not configured yet."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -68,6 +71,7 @@ async def test_ZeverSolarFlowHandler_async_step_user_user_input_id_loaded_new_in
     assert my_flow_result["type"] == "create_entry"
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_async_step_user_user_input_id_loaded_duplicate_inverter():
     """Tests the user step with user data and already configured inverter."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -91,6 +95,7 @@ async def test_ZeverSolarFlowHandler_async_step_user_user_input_id_loaded_duplic
     assert my_flow_result["reason"] == "duplicate_inverter"
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_async_step_user_user_input_id_other_inverter():
     """Tests the user step with user data and other configured inverter."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -116,6 +121,7 @@ async def test_ZeverSolarFlowHandler_async_step_user_user_input_id_other_inverte
     assert my_flow_result["type"] == "create_entry"
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_show_config_form():
     """Tests the config form method."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -127,6 +133,7 @@ async def test_ZeverSolarFlowHandler_show_config_form():
     assert my_flow_result["errors"] == {}
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_get_id():
     """Tests the _get_id method returning an id."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -141,6 +148,7 @@ async def test_ZeverSolarFlowHandler_get_id():
     assert result_id == _mac_address
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_test_url():
     """Tests the _test_url method returning an id."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -155,6 +163,7 @@ async def test_ZeverSolarFlowHandler_test_url():
     assert result
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_test_url_reacts_on_exception():
     """Tests the _test_url racting to an exception."""
     result_flow_handler = ZeverSolarFlowHandler()
@@ -166,6 +175,7 @@ async def test_ZeverSolarFlowHandler_test_url_reacts_on_exception():
     assert not result
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarFlowHandler_async_get_options_flow():
     """Tests the async_get_options_flow."""
 
@@ -177,6 +187,7 @@ async def test_ZeverSolarFlowHandler_async_get_options_flow():
     assert type(result) is ZeverSolarOptionsFlowHandler
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarOptionsFlowHandler_constructor():
     """Simple test for construction and initialization."""
 
@@ -190,6 +201,7 @@ async def test_ZeverSolarOptionsFlowHandler_constructor():
     assert type(options_flow_handler) is ZeverSolarOptionsFlowHandler
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarOptionsFlowHandler_async_step_init_no_user_input():
     """Tests the init step without user input."""
     config_entry = MockConfigEntry(domain=DOMAIN, data=None)
@@ -203,6 +215,7 @@ async def test_ZeverSolarOptionsFlowHandler_async_step_init_no_user_input():
     assert my_flow_result["errors"] == {}
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarOptionsFlowHandler_async_step_init_user_input():
     """Tests the init step with valid user input."""
     data = {OPT_DATA_INTERVAL: 10}
@@ -215,6 +228,7 @@ async def test_ZeverSolarOptionsFlowHandler_async_step_init_user_input():
     assert my_flow_result["type"] == "create_entry"
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarOptionsFlowHandler_async_step_init_interval_empty():
     """Tests the init step with empty interval data."""
     data = {OPT_DATA_INTERVAL: None}
@@ -229,6 +243,7 @@ async def test_ZeverSolarOptionsFlowHandler_async_step_init_interval_empty():
     assert my_flow_result["errors"] == {"base": "data_interval_empty"}
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarOptionsFlowHandler_async_step_init_interval_wrong():
     """Tests the init step with empty interval data."""
     data = {OPT_DATA_INTERVAL: 9}

@@ -20,6 +20,7 @@ _content = f"1\n1\n{_registry_id}\n{_registry_key}\n{_hardware_version}\n{_softw
 _byte_content = _content.encode()
 
 
+@pytest.mark.asyncio
 async def test_zeversolarApiCoordinator_constructor(hass):
     """Simple test for construction and initialization."""
     api_client = ZeverSolarApiClient("TEST_HOST")
@@ -28,6 +29,7 @@ async def test_zeversolarApiCoordinator_constructor(hass):
     assert type(result_coordinator) is ZeversolarApiCoordinator
 
 
+@pytest.mark.asyncio
 async def test_zeversolarApiCoordinator_async_get_data_ok(hass):
     """Tests the async_get_data method returning data from the inverter."""
     api_client = ZeverSolarApiClient("TEST_HOST")
@@ -45,6 +47,7 @@ async def test_zeversolarApiCoordinator_async_get_data_ok(hass):
     assert result_coordinator.last_update_success
 
 
+@pytest.mark.asyncio
 async def test_zeversolarApiCoordinator_async_get_data_exception(hass):
     """Tests the async_get_data method returning data from the inverter."""
     with pytest.raises(UpdateFailed):

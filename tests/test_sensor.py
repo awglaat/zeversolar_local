@@ -2,6 +2,7 @@
 from unittest.mock import patch
 
 from homeassistant.const import CONF_HOST
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -45,11 +46,16 @@ def async_add_entities(entities):
     assert count == 4
 
 
-async def test_async_setup_entry(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry(hass: HomeAssistant):
     """Tests the setup of the sensor platform."""
     host = "TEST_HOST"
     client = ZeverSolarApiClient(host)
-    coordinator = ZeversolarApiCoordinator(hass, client=client)
+
+    items = [item async for item in hass]
+    myHa = items[0]
+
+    coordinator = ZeversolarApiCoordinator(myHa, client=client)
 
     serial_number = "ABC"
     config_entry = MockConfigEntry(
@@ -58,13 +64,13 @@ async def test_async_setup_entry(hass):
         data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: serial_number},
     )
 
-    if hass.data.get(DOMAIN) is None:
-        hass.data.setdefault(DOMAIN, {})
+    if myHa.data.get(DOMAIN) is None:
+        myHa.data.setdefault(DOMAIN, {})
 
-    config_entry.add_to_hass(hass)
+    config_entry.add_to_hass(myHa)
 
     device_info = DeviceInfo()
-    hass.data[DOMAIN][config_entry.entry_id] = {
+    myHa.data[DOMAIN][config_entry.entry_id] = {
         ENTRY_COORDINATOR: coordinator,
         ENTRY_DEVICE_INFO: device_info,
     }
@@ -76,14 +82,19 @@ async def test_async_setup_entry(hass):
     with patch("zever_local.inverter.httpx.AsyncClient.get") as mock_device_info:
         mock_device_info.return_value = mock_response
 
-        await async_setup_entry(hass, config_entry, async_add_entities)
+        await async_setup_entry(myHa, config_entry, async_add_entities)
 
 
-async def test_async_setup_entry_coordinator_update_ok(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry_coordinator_update_ok(hass: HomeAssistant):
     """Tests the sensor platform with updating data."""
     host = "TEST_HOST"
+
+    items = [item async for item in hass]
+    myHa = items[0]
+
     client = ZeverSolarApiClient(host)
-    coordinator = ZeversolarApiCoordinator(hass, client=client)
+    coordinator = ZeversolarApiCoordinator(myHa, client=client)
     serial_number = "Any_Number"
 
     config_entry = MockConfigEntry(
@@ -92,13 +103,13 @@ async def test_async_setup_entry_coordinator_update_ok(hass):
         data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: serial_number},
     )
 
-    if hass.data.get(DOMAIN) is None:
-        hass.data.setdefault(DOMAIN, {})
+    if myHa.data.get(DOMAIN) is None:
+        myHa.data.setdefault(DOMAIN, {})
 
-    config_entry.add_to_hass(hass)
+    config_entry.add_to_hass(myHa)
 
     device_info = DeviceInfo()
-    hass.data[DOMAIN][config_entry.entry_id] = {
+    myHa.data[DOMAIN][config_entry.entry_id] = {
         ENTRY_COORDINATOR: coordinator,
         ENTRY_DEVICE_INFO: device_info,
     }
@@ -109,17 +120,22 @@ async def test_async_setup_entry_coordinator_update_ok(hass):
         )
         api_mock.return_value = mock_response
 
-        await async_setup_entry(hass, config_entry, async_add_entities)
+        await async_setup_entry(myHa, config_entry, async_add_entities)
         my_solardata: InverterData = await coordinator.update_method()
         assert my_solardata.energy_today_KWh == 8.09
 
 
-async def test_async_setup_entry_coordinator_update_fails_with_timeout(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry_coordinator_update_fails_with_timeout(hass: HomeAssistant):
     """Tests of the sensor platform with updating data failing."""
+
+    items = [item async for item in hass]
+    myHa = items[0]
+
     with pytest.raises(UpdateFailed):
         host = "TEST_HOST"
         client = ZeverSolarApiClient(host)
-        coordinator = ZeversolarApiCoordinator(hass, client=client)
+        coordinator = ZeversolarApiCoordinator(myHa, client=client)
         serial_number = "test"
 
         config_entry = MockConfigEntry(
@@ -128,13 +144,13 @@ async def test_async_setup_entry_coordinator_update_fails_with_timeout(hass):
             data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: serial_number},
         )
 
-        if hass.data.get(DOMAIN) is None:
-            hass.data.setdefault(DOMAIN, {})
+        if myHa.data.get(DOMAIN) is None:
+            myHa.data.setdefault(DOMAIN, {})
 
-        config_entry.add_to_hass(hass)
+        config_entry.add_to_hass(myHa)
 
         device_info = DeviceInfo()
-        hass.data[DOMAIN][config_entry.entry_id] = {
+        myHa.data[DOMAIN][config_entry.entry_id] = {
             ENTRY_COORDINATOR: coordinator,
             ENTRY_DEVICE_INFO: device_info,
         }
@@ -147,7 +163,7 @@ async def test_async_setup_entry_coordinator_update_fails_with_timeout(hass):
             )
             api_mock.return_value = mock_response
 
-            await async_setup_entry(hass, config_entry, async_add_entities)
+            await async_setup_entry(myHa, config_entry, async_add_entities)
 
         with patch(
             "zever_local.inverter.httpx.AsyncClient.get"
@@ -156,12 +172,17 @@ async def test_async_setup_entry_coordinator_update_fails_with_timeout(hass):
             await coordinator.update_method()
 
 
-async def test_async_setup_entry_coordinator_update_fails_with_error(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry_coordinator_update_fails_with_error(hass: HomeAssistant):
     """Tests the sensor platform with update failing."""
+
+    items = [item async for item in hass]
+    myHa = items[0]
+
     with pytest.raises(UpdateFailed):
         host = "TEST_HOST"
         client = ZeverSolarApiClient(host)
-        coordinator = ZeversolarApiCoordinator(hass, client=client)
+        coordinator = ZeversolarApiCoordinator(myHa, client=client)
         serial_number = "145e-serxsdtr"
 
         config_entry = MockConfigEntry(
@@ -170,13 +191,13 @@ async def test_async_setup_entry_coordinator_update_fails_with_error(hass):
             data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: serial_number},
         )
 
-        if hass.data.get(DOMAIN) is None:
-            hass.data.setdefault(DOMAIN, {})
+        if myHa.data.get(DOMAIN) is None:
+            myHa.data.setdefault(DOMAIN, {})
 
-        config_entry.add_to_hass(hass)
+        config_entry.add_to_hass(myHa)
 
         device_info = DeviceInfo()
-        hass.data[DOMAIN][config_entry.entry_id] = {
+        myHa.data[DOMAIN][config_entry.entry_id] = {
             ENTRY_COORDINATOR: coordinator,
             ENTRY_DEVICE_INFO: device_info,
         }
@@ -189,7 +210,7 @@ async def test_async_setup_entry_coordinator_update_fails_with_error(hass):
             )
             api_mock.return_value = mock_response
 
-            await async_setup_entry(hass, config_entry, async_add_entities)
+            await async_setup_entry(myHa, config_entry, async_add_entities)
 
         with patch(
             "zever_local.inverter.httpx.AsyncClient.get"
@@ -198,7 +219,8 @@ async def test_async_setup_entry_coordinator_update_fails_with_error(hass):
             await coordinator.update_method()
 
 
-async def test_Sensor_class(hass):
+@pytest.mark.asyncio
+async def test_Sensor_class():
     """Simple test for construction and initialization."""
     sensor_id = "sensor_1"
 
@@ -209,7 +231,8 @@ async def test_Sensor_class(hass):
     assert sensor_id == result_sensor_id
 
 
-async def test_Inverter_class(hass):
+@pytest.mark.asyncio
+async def test_Inverter_class():
     """Simple test for construction and initialization."""
     serial_number = "ABC_x34"
     address = "10.10.10.1"
@@ -225,6 +248,7 @@ async def test_Inverter_class(hass):
     assert serial_number == result_serial_number
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarSensor_class(hass):
     """Simple test for construction and initialization."""
     serial_number = "ABC_x34"
@@ -252,6 +276,7 @@ async def test_ZeverSolarSensor_class(hass):
     assert type(result_sensor) is ZeverSolarSensor
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarSensor_native_value_no_data(hass):
     """Fetch data from coordinator but data is None."""
     with pytest.raises(ConfigEntryNotReady):
@@ -284,6 +309,7 @@ async def test_ZeverSolarSensor_native_value_no_data(hass):
             zeversolar_sensor.native_value
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarSensor_native_value_data(hass):
     """Fetch data from coordinator and data can be fetched."""
 
@@ -323,6 +349,7 @@ async def test_ZeverSolarSensor_native_value_data(hass):
     assert result_native_value == 1234
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarSensor_native_value_ZeverTimeout_exception(hass):
     """Fetch data from coordinator and data can be fetched."""
     with pytest.raises(ConfigEntryNotReady):

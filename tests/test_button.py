@@ -2,6 +2,7 @@
 from unittest.mock import patch
 
 from homeassistant.const import CONF_HOST
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 import httpx
 import pytest
@@ -25,13 +26,15 @@ from custom_components.zeversolar_local.coordinator import (
 )
 
 
+@pytest.mark.asyncio
 def async_add_entities(entities):
     """Add entities to a sensor as simuation for unit test. Helper method."""
     count = entities.__len__()
     assert count == 2
 
 
-async def test_async_setup_entry(hass):
+@pytest.mark.asyncio
+async def test_async_setup_entry(hass: HomeAssistant):
     """Tests the setup of the button platform."""
     host = "TEST_HOST"
     client = ZeverSolarApiClient(host)
@@ -44,20 +47,24 @@ async def test_async_setup_entry(hass):
         data={CONF_HOST: "TEST_HOST", CONF_SERIAL_NO: serial_number},
     )
 
-    if hass.data.get(DOMAIN) is None:
-        hass.data.setdefault(DOMAIN, {})
+    items = [item async for item in hass]
+    myHa = items[0]
 
-    config_entry.add_to_hass(hass)
+    if myHa.data.get(DOMAIN) is None:
+        myHa.data.setdefault(DOMAIN, {})
+
+    config_entry.add_to_hass(myHa)
 
     device_info = DeviceInfo()
-    hass.data[DOMAIN][config_entry.entry_id] = {
+    myHa.data[DOMAIN][config_entry.entry_id] = {
         ENTRY_COORDINATOR: coordinator,
         ENTRY_DEVICE_INFO: device_info,
     }
 
-    await async_setup_entry(hass, config_entry, async_add_entities)
+    await async_setup_entry(myHa, config_entry, async_add_entities)
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarButton_class():
     """Simple test for construction and initialization."""
     address = "10.10.10.1"
@@ -82,6 +89,7 @@ async def test_ZeverSolarButton_class():
     assert isinstance(result_button, ZeverSolarButton)
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarButton_press_button():
     """Simple test for construction and initialization."""
     address = "10.10.10.1"

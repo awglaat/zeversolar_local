@@ -2,6 +2,7 @@
 from unittest.mock import patch
 
 import httpx
+import pytest
 
 from custom_components.zeversolar_local.zever_local import ZeverSolarApiClient
 
@@ -16,6 +17,7 @@ _content = f"1\n1\n{_registry_id}\n{_registry_key}\n{_hardware_version}\n{_softw
 _byte_content = _content.encode()
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarApiClient_class(hass):
     """Simple test for construction and initialization."""
     host = "TEST_HOST"
@@ -24,6 +26,7 @@ async def test_ZeverSolarApiClient_class(hass):
     assert type(result_api) is ZeverSolarApiClient
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarApiClient_async_get_id_ok(hass):
     """Simple test for construction and initialization."""
     host = "TEST_HOST"
@@ -43,6 +46,7 @@ async def test_ZeverSolarApiClient_async_get_id_ok(hass):
         assert expected_id == result_id
 
 
+@pytest.mark.asyncio
 async def test_ZeverSolarApiClient_async_get_data_ok(hass):
     """Simple test for construction and initialization."""
     host = "TEST_HOST"
