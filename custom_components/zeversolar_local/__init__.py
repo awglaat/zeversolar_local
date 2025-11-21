@@ -4,11 +4,14 @@ from __future__ import annotations
 from datetime import timedelta
 import logging
 
-from homeassistant.config_entries import ConfigEntry
+from typing import cast
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_HOST
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CONF_SERIAL_NO,
@@ -24,7 +27,9 @@ from .coordinator import ZeversolarApiCoordinator
 from .zever_local import ZeverSolarApiClient
 
 _LOGGER = logging.getLogger(__name__)
-
+ATTR_CONFIG_ENTRY_ID = "config_entry_id"
+ATTR_LIMITED = "limited"
+SERVICE_SET_EXPORT_LIMIT = "set_export_limit"
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up this integration using UI."""
@@ -100,8 +105,79 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
-async def async_options_update_listener(
-    hass: HomeAssistant, config_entry: ConfigEntry
-) -> None:
+async def async_options_update_listener(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
     """Handle options update."""
     await hass.config_entries.async_reload(config_entry.entry_id)
+
+    @callback
+    async def async_handle_set_export_limit(call: ServiceCall) -> None:
+        """Handle service: set_export_limit."""
+        entry_id = call.data[ATTR_CONFIG_ENTRY_ID]
+        limited = bool(call.data[ATTR_LIMITED])
+
+        entry: ConfigEntry | None = hass.config_entries.async_get_entry(entry_id)
+
+        if entry is None:
+            raise ServiceValidationError(f"Config entry {entry_id} not found")
+
+        if entry.domain != DOMAIN:
+            raise ServiceValidationError("Config entry does not belong to zeversolar_local")
+
+        if entry.state is not ConfigEntryState.LOADED:
+            raise ServiceValidationError("Config entry is not loaded")
+
+        host = entry.data.get("host")
+        if not host:
+            raise ServiceValidationError("No host stored in config entry")
+
+        await _async_set_export_limit(hass, host, limited)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_EXPORT_LIMIT,
+        async_handle_set_export_limit,
+    )
+
+    return True
+
+async def _async_set_export_limit(
+    hass: HomeAssistant,
+    host: str,
+    limited: bool,
+) -> None:
+    """Enable or disable export limiting via local API."""
+    # Basis-payload (zoals je trace):
+    # ac_sys=6300&ac_mode=1&ac_value1=100&ac_value2=X&em_ml=0&ac_value3=60&drm_sp=16.67
+    # Aanpassing: enlim=on bij beperking, enlim=off bij vrije levering.
+
+    if limited:
+        # Beperking actief → 0% leveren
+        ac_value1 = "0"
+        enlim = "on"
+    else:
+        # Geen beperking → vrije levering (100% of wat de omvormer zelf wil)
+        ac_value1 = "100"
+        enlim = "off"
+
+    payload = {
+        "ac_mode": "1",
+        "ac_value1": ac_value1,
+        "ac_value2": "0",
+        "em_ml": "0",
+        "ac_value3": "60",
+        "drm_sp": "16.67",
+        "enlim": enlim,
+    }
+
+    url = f"http://{host}/pwrlim.cgi"
+    session = async_get_clientsession(hass)
+
+    try:
+        async with session.post(url, data=payload) as resp:
+            if resp.status != 200:
+                text = await resp.text()
+                raise ServiceValidationError(
+                    f"Failed to set export limit: HTTP {resp.status} - {text}"
+                )
+    except ClientError as err:
+        raise ServiceValidationError(f"HTTP error while setting export limit: {err}") from err
